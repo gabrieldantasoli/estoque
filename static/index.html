@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EstoquePrático - Controle de Estoque com Excel</title>
+    
+    <!-- Fonte Google Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Ícones Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Biblioteca de Gráficos Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Estilos do App (será criado a seguir) -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container" id="mainApp" style="display: none;">
+        <!-- Barra Lateral de Navegação -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i data-lucide="package-check"></i>
+                </div>
+                <div>
+                    <h1 class="logo-title">EstoquePrático</h1>
+                    <span class="logo-subtitle">Negócios & Controle</span>
+                </div>
+            </div>
+            
+            <div class="status-excel-badge">
+                <i data-lucide="file-spreadsheet" class="excel-icon"></i>
+                <span>Planilha estoque.xlsx</span>
+                <span class="status-dot"></span>
+            </div>
+
+            <!-- Perfil do Usuário Conectado -->
+            <div class="user-profile-badge">
+                <div class="user-avatar">
+                    <i data-lucide="user"></i>
+                </div>
+                <div class="user-info">
+                    <span class="user-label">Usuário Conectado</span>
+                    <strong id="nomeUsuarioConectado">Carregando...</strong>
+                </div>
+                <button id="btnSair" class="btn-logout-icon" title="Sair do Sistema">
+                    <i data-lucide="log-out" style="width: 16px; height: 16px;"></i>
+                </button>
+            </div>
+
+            <!-- Seletor de Estoque Ativo -->
+            <div class="active-warehouse-area">
+                <label class="warehouse-select-label"><i data-lucide="warehouse" style="width:12px;height:12px;display:inline-block;vertical-align:middle;margin-right:4px;"></i> Estoque Ativo</label>
+                <div class="warehouse-select-wrapper">
+                    <select id="selectEstoqueAtivo">
+                        <!-- Preenchido via JS -->
+                    </select>
+                </div>
+                <button id="btnCriarEstoque" class="btn btn-secondary btn-small btn-full mt-2">
+                    <i data-lucide="plus-circle"></i> Criar Novo Local
+                </button>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-target="dashboard">
+                    <i data-lucide="layout-dashboard"></i> Painel Geral
+                </button>
+                <button class="nav-item" data-target="produtos">
+                    <i data-lucide="boxes"></i> Meu Estoque
+                </button>
+                <button class="nav-item" data-target="movimentacoes">
+                    <i data-lucide="arrow-left-right"></i> Histórico
+                </button>
+                <button class="nav-item" data-target="locais">
+                    <i data-lucide="map-pin"></i> Meus Locais
+                </button>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button id="btnAbrirExcelSidebar" class="btn btn-secondary btn-full">
+                    <i data-lucide="external-link"></i> Abrir Excel Direto
+                </button>
+            </div>
+        </aside>
+
+        <!-- Área Principal de Conteúdo -->
+        <main class="main-content">
+            <!-- Cabeçalho Principal -->
+            <header class="main-header">
+                <div class="header-info">
+                    <h2 id="page-title">Painel Geral</h2>
+                    <p id="page-subtitle" class="text-muted">Acompanhe a saúde financeira e física do seu inventário.</p>
+                </div>
+                <div class="header-actions">
+                    <button id="btnNovoProdutoHeader" class="btn btn-primary">
+                        <i data-lucide="plus-circle"></i> Novo Produto
+                    </button>
+                </div>
+            </header>
+
+            <!-- CONTEÚDO: PAINEL GERAL (DASHBOARD) -->
+            <section id="section-dashboard" class="content-section active">
+                <!-- Cards de Indicadores de Desempenho (KPIs) -->
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon icon-money">
+                            <i data-lucide="dollar-sign"></i>
+                        </div>
+                        <div class="kpi-data">
+                            <span class="kpi-label">Valor do Estoque</span>
+                            <h3 id="kpi-valor-total" class="kpi-value">R$ 0,00</h3>
+                            <span class="kpi-caption">Capital investido em produtos</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon icon-qty">
+                            <i data-lucide="layers"></i>
+                        </div>
+                        <div class="kpi-data">
+                            <span class="kpi-label">Total de Itens</span>
+                            <h3 id="kpi-itens-total" class="kpi-value">0</h3>
+                            <span class="kpi-caption">Unidades totais estocadas</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon icon-prod">
+                            <i data-lucide="tag"></i>
+                        </div>
+                        <div class="kpi-data">
+                            <span class="kpi-label">Produtos Cadastrados</span>
+                            <h3 id="kpi-produtos-total" class="kpi-value">0</h3>
+                            <span class="kpi-caption">Modelos ou variedades</span>
+                        </div>
+                    </div>
+                    <div id="kpi-alertas-card" class="kpi-card">
+                        <div class="kpi-icon icon-alert">
+                            <i data-lucide="alert-triangle"></i>
+                        </div>
+                        <div class="kpi-data">
+                            <span class="kpi-label">Estoque Crítico</span>
+                            <h3 id="kpi-alertas-total" class="kpi-value">0</h3>
+                            <span class="kpi-caption">Abaixo do estoque mínimo</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumo Financeiro (Fluxo de Vendas e Compras) -->
+                <div class="kpi-grid" style="margin-top: -8px;">
+                    <div class="kpi-card" style="border-left: 4px solid var(--success);">
+                        <div class="kpi-icon" style="background-color: var(--success-light); color: var(--success);">
+                            <i data-lucide="trending-up"></i>
+                        </div>
+                        <div class="kpi-data">
+                            <span class="kpi-label">Entradas (Vendas/Faturamento)</span>
+                            <h3 id="financeiro-entradas" class="kpi-value">R$ 0,00</h3>
+                            <span class="kpi-caption">Dinheiro recebido com vendas</span>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-card" style="border-left: 4px solid var(--primary);">
+                        <div class="kpi-icon" style="background-color: var(--primary-light); color: var(--primary);">
+                            <i data-lucide="shopping-cart"></i>
+                        </div>
+                        <div class="kpi-data">
+                            <span class="kpi-label">Saídas (Compras/Custos)</span>
+                            <h3 id="financeiro-saidas" class="kpi-value">R$ 0,00</h3>
+                            <span class="kpi-caption">Dinheiro gasto com reposição</span>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-card" style="border-left: 4px solid #06b6d4;">
+                        <div class="kpi-icon" style="background-color: #ecfeff; color: #06b6d4;">
+                            <i data-lucide="dollar-sign"></i>
+                        </div>
+                        <div class="kpi-data">
+                            <span class="kpi-label">Saldo Financeiro</span>
+                            <h3 id="financeiro-saldo" class="kpi-value">R$ 0,00</h3>
+                            <span class="kpi-caption">Diferença (Entradas - Saídas)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráficos -->
+                <div class="dashboard-charts-grid">
+                    <div class="chart-card">
+                        <h4 class="chart-title">Distribuição do Valor por Categoria</h4>
+                        <div class="chart-wrapper">
+                            <canvas id="chartCategorias"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h4 class="chart-title">Maiores Quantidades em Estoque (Top 5)</h4>
+                        <div class="chart-wrapper">
+                            <canvas id="chartProdutos"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CONTEÚDO: MEU ESTOQUE (PRODUTOS) -->
+            <section id="section-produtos" class="content-section">
+                <!-- Filtros e Busca -->
+                <div class="filter-bar">
+                    <div class="search-box">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="inputBusca" placeholder="Pesquisar produto por nome ou localização...">
+                    </div>
+                    <div class="select-box">
+                        <select id="selectFiltroCategoria">
+                            <option value="">Todas as Categorias</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tabela de Produtos -->
+                <div class="table-container">
+                    <table class="data-table" id="tabelaProdutos">
+                        <thead>
+                            <tr>
+                                <th>Cod</th>
+                                <th>Produto</th>
+                                <th>Categoria</th>
+                                <th class="text-right">Estoque</th>
+                                <th class="text-right">Preço Unitário</th>
+                                <th class="text-right">Valor Total</th>
+                                <th>Localização</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoTabelaProdutos">
+                            <!-- Inserido dinamicamente via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- CONTEÚDO: HISTÓRICO DE MOVIMENTAÇÕES -->
+            <section id="section-movimentacoes" class="content-section">
+                <div class="filter-bar">
+                    <div class="search-box" style="flex: 1;">
+                        <i data-lucide="search" class="search-icon"></i>
+                        <input type="text" id="inputBuscaHistorico" placeholder="Pesquisar movimentação por produto, operação ou motivo...">
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="data-table" id="tabelaHistorico">
+                        <thead>
+                            <tr>
+                                <th>Data e Hora</th>
+                                <th>Cód</th>
+                                <th>Produto</th>
+                                <th>Operação</th>
+                                <th class="text-right">Qtd</th>
+                                <th class="text-right">Estoque Ant.</th>
+                                <th class="text-right">Estoque Novo</th>
+                                <th>Motivo / Observação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoTabelaHistorico">
+                            <!-- Inserido dinamicamente via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+
+
+            <!-- TELA 5: GERENCIAMENTO DE LOCAIS DE ESTOQUE -->
+            <section id="section-locais" class="content-section">
+                <!-- Barra de Ações -->
+                <div class="filter-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+                    <div style="flex-grow: 1; max-width: 600px; display: flex; align-items: center;">
+                        <span style="font-size: 14px; color: var(--dark-muted); line-height: 1.5;">
+                            <i data-lucide="info" style="width: 18px; height: 18px; display: inline-block; vertical-align: middle; margin-right: 6px; color: var(--primary);"></i>
+                            Gerencie suas lojas e depósitos. Renomeie locais, transfira produtos ou exclua depósitos antigos.
+                        </span>
+                    </div>
+                    <button id="btnCriarEstoqueTelaLocais" class="btn btn-primary">
+                        <i data-lucide="plus-circle"></i> Criar Novo Local
+                    </button>
+                </div>
+                
+                <!-- Tabela de Locais -->
+                <div class="table-container">
+                    <table class="data-table" id="tabelaLocais">
+                        <thead>
+                            <tr>
+                                <th style="width: 120px;">Código</th>
+                                <th>Nome do Local</th>
+                                <th style="width: 200px;">Proprietário</th>
+                                <th class="text-center" style="width: 180px;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoTabelaLocais">
+                            <!-- Carregado dinamicamente via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== MODAIS (Telas Flutuantes) ==================== -->
+
+    <!-- MODAL: CADASTRAR OU EDITAR PRODUTO -->
+    <div id="modalProduto" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalProdutoTitulo">Cadastrar Novo Produto</h3>
+                <button class="modal-close" data-close="modalProduto">&times;</button>
+            </div>
+            <form id="formProduto">
+                <input type="hidden" id="prodId">
+                <div class="form-group">
+                    <label for="prodNome">Nome do Produto *</label>
+                    <input type="text" id="prodNome" required placeholder="Ex: Camiseta Classic Algodão">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prodCategoria">Categoria</label>
+                        <input type="text" id="prodCategoria" placeholder="Ex: Vestuário" list="categoriasExistentes">
+                        <datalist id="categoriasExistentes">
+                            <!-- Preenchido via JS -->
+                        </datalist>
+                    </div>
+                    <div class="form-group">
+                        <label for="prodLocalizacao">Localização na Loja</label>
+                        <input type="text" id="prodLocalizacao" placeholder="Ex: Prateleira B3">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" id="containerQtdInicial">
+                        <label for="prodQuantidade">Quantidade Inicial</label>
+                        <input type="number" id="prodQuantidade" min="0" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label for="prodPreco">Preço Unitário (R$) *</label>
+                        <input type="number" id="prodPreco" min="0" step="0.01" required placeholder="0.00">
+                    </div>
+                    <div class="form-group">
+                        <label for="prodMinimo">Estoque Mínimo *</label>
+                        <input type="number" id="prodMinimo" min="1" value="5" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close="modalProduto">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Produto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: ENTRADA / SAÍDA DE ESTOQUE -->
+    <div id="modalMovimentar" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalMovimentarTitulo">Entrada / Saída de Estoque</h3>
+                <button class="modal-close" data-close="modalMovimentar">&times;</button>
+            </div>
+            <form id="formMovimentacao">
+                <input type="hidden" id="movProdId">
+                <div class="product-summary-card">
+                    <h4 id="movProdNome" class="summary-name">-</h4>
+                    <p>Estoque atual: <strong id="movProdQtdAtual">0</strong> unidades</p>
+                </div>
+                
+                <div class="form-group">
+                    <label>Tipo de Operação *</label>
+                    <div class="radio-toggle-group">
+                        <label class="radio-label">
+                            <input type="radio" name="movTipo" value="Entrada" checked>
+                            <span class="radio-custom green"><i data-lucide="plus"></i> Entrada (Compra / Reposição)</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="movTipo" value="Saída">
+                            <span class="radio-custom red"><i data-lucide="minus"></i> Saída (Venda / Perda)</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="movTipo" value="Transferência">
+                            <span class="radio-custom purple"><i data-lucide="arrow-left-right"></i> Transferência (Mudar de Local)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="containerDestinoMovimentacao" class="form-group mt-2 mb-3" style="display: none;">
+                    <label for="selectDestinoMovimentacao">Local de Destino *</label>
+                    <select id="selectDestinoMovimentacao">
+                        <!-- Carregado via JS com outros estoques -->
+                    </select>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="movQuantidade">Quantidade *</label>
+                        <input type="number" id="movQuantidade" min="1" value="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="movMotivo">Motivo / Justificativa *</label>
+                        <input type="text" id="movMotivo" required placeholder="Ex: Venda ao cliente / Compra com fornecedor X">
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close="modalMovimentar">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Confirmar Registro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== TELA DE LOGIN & CADASTRO ==================== -->
+    <div id="login-container" class="login-wrapper">
+        <div class="login-card">
+            <div class="login-logo-area">
+                <div class="login-logo-icon">
+                    <i data-lucide="package-check"></i>
+                </div>
+                <h2>EstoquePrático</h2>
+                <p>Controle de Estoque Inteligente com Excel</p>
+            </div>
+            
+            <!-- Abas da Tela de Login -->
+            <div class="login-tabs">
+                <button id="tabEntrar" class="login-tab active" onclick="alternarTelaLogin('entrar')">Entrar</button>
+                <button id="tabCadastrar" class="login-tab" onclick="alternarTelaLogin('cadastrar')">Criar Conta</button>
+            </div>
+
+            <!-- Form 1: Fazer Login -->
+            <form id="formLogin" class="login-form active">
+                <div class="form-group">
+                    <label for="loginUsuario">Nome de Usuário</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="user" class="input-icon"></i>
+                        <input type="text" id="loginUsuario" required placeholder="Digite seu usuário..." autocomplete="username">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="loginSenha">Senha</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="lock" class="input-icon"></i>
+                        <input type="password" id="loginSenha" required placeholder="Digite sua senha..." autocomplete="current-password">
+                    </div>
+                </div>
+                
+                <!-- Alerta de erro de login interno -->
+                <div id="erroLogin" class="error-alert-box" style="display: none;">
+                    <i data-lucide="alert-circle"></i> <span id="erroLoginTexto">Usuário ou senha incorretos.</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full">
+                    <i data-lucide="log-in"></i> Acessar Sistema
+                </button>
+            </form>
+
+            <!-- Form 2: Registrar Novo Cadastro -->
+            <form id="formCadastro" class="login-form">
+                <div class="form-group">
+                    <label for="cadUsuario">Novo Usuário *</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="user-plus" class="input-icon"></i>
+                        <input type="text" id="cadUsuario" required placeholder="Escolha um nome de usuário...">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="cadSenha">Senha *</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="lock" class="input-icon"></i>
+                        <input type="password" id="cadSenha" required placeholder="Escolha uma senha forte...">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="cadSenhaConfirmar">Confirmar Senha *</label>
+                    <div class="input-with-icon">
+                        <i data-lucide="shield-check" class="input-icon"></i>
+                        <input type="password" id="cadSenhaConfirmar" required placeholder="Confirme a senha...">
+                    </div>
+                </div>
+
+                <!-- Alerta de erro de cadastro interno -->
+                <div id="erroCadastro" class="error-alert-box" style="display: none;">
+                    <i data-lucide="alert-circle"></i> <span id="erroCadastroTexto">As senhas não coincidem.</span>
+                </div>
+                
+                <div id="sucessoCadastro" class="success-alert-box" style="display: none;">
+                    <i data-lucide="check-circle-2"></i> <span>Cadastro realizado! Use a aba "Entrar".</span>
+                </div>
+
+                <button type="submit" class="btn btn-success btn-full">
+                    <i data-lucide="user-check"></i> Cadastrar Usuário
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CRIAR NOVO LOCAL DE ESTOQUE -->
+    <div id="modalCriarEstoque" class="modal" data-noclose="true">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalEstoqueTitulo">Criar Novo Local de Estoque</h3>
+                <button id="btnFecharModalEstoque" class="modal-close" data-close="modalCriarEstoque">&times;</button>
+            </div>
+            <form id="formCriarEstoque">
+                <p class="text-muted small-text-muted mb-2">Locais de estoque separam seus produtos fisicamente (ex: "Loja Centro" e "Depósito Norte"). Cada usuário só visualiza seus próprios estoques.</p>
+                <div class="form-group">
+                    <label for="novoEstoqueNome">Nome do Local *</label>
+                    <input type="text" id="novoEstoqueNome" required placeholder="Ex: Loja Centro / Depósito Principal">
+                </div>
+                <div class="modal-footer">
+                    <button id="btnCancelarModalEstoque" type="button" class="btn btn-secondary" data-close="modalCriarEstoque">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Criar Local</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EDITAR LOCAL DE ESTOQUE -->
+    <div id="modalEditarEstoque" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Editar Nome do Local</h3>
+                <button class="modal-close" data-close="modalEditarEstoque">&times;</button>
+            </div>
+            <form id="formEditarEstoque">
+                <input type="hidden" id="editEstoqueId">
+                <div class="form-group">
+                    <label for="editEstoqueNome">Novo Nome do Local *</label>
+                    <input type="text" id="editEstoqueNome" required placeholder="Ex: Loja Shopping">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close="modalEditarEstoque">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EXCLUIR LOCAL DE ESTOQUE (OPÇÕES) -->
+    <div id="modalExcluirEstoqueOpcoes" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Excluir Local de Estoque</h3>
+                <button class="modal-close" data-close="modalExcluirEstoqueOpcoes">&times;</button>
+            </div>
+            <form id="formExcluirEstoque">
+                <input type="hidden" id="excluirEstoqueId">
+                <p class="mb-4 text-warning-important">Como deseja gerenciar os produtos cadastrados no local <strong id="excluirEstoqueNome">...</strong>?</p>
+                
+                <div class="form-group flex-column-gap">
+                    <div class="radio-option">
+                        <input type="radio" id="excluirAcaoApagar" name="excluirAcao" value="apagar_tudo" checked>
+                        <label for="excluirAcaoApagar">
+                            <strong class="text-white block-element">Opção 1: Apagar tudo</strong>
+                            <span class="small-text-muted">Exclui permanentemente este local e TODOS os produtos que estão cadastrados nele.</span>
+                        </label>
+                    </div>
+                    
+                    <div class="radio-option mt-3">
+                        <input type="radio" id="excluirAcaoMover" name="excluirAcao" value="mover_produtos">
+                        <label for="excluirAcaoMover">
+                            <strong class="text-white block-element">Opção 2: Apagar local e MOVER produtos</strong>
+                            <span class="small-text-muted">Exclui este local e transfere automaticamente todas as suas mercadorias para outro local de destino.</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div id="containerDestinoExclusao" class="form-group mt-3" style="display: none;">
+                    <label for="selectDestinoExclusao">Selecione o Local de Destino *</label>
+                    <select id="selectDestinoExclusao">
+                        <!-- Opções dos outros estoques -->
+                    </select>
+                </div>
+                
+                <div class="modal-footer mt-4">
+                    <button type="button" class="btn btn-secondary" data-close="modalExcluirEstoqueOpcoes">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Excluir Local</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: TRANSFERIR PRODUTOS ENTRE LOCAIS -->
+    <div id="modalTransferirProdutos" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Transferir Produtos</h3>
+                <button class="modal-close" data-close="modalTransferirProdutos">&times;</button>
+            </div>
+            <form id="formTransferirProdutos">
+                <input type="hidden" id="transferirOrigemId">
+                <p class="mb-4">Mover todos os produtos cadastrados em <strong id="transferirOrigemNome">...</strong> para outro local ativo.</p>
+                
+                <div class="form-group">
+                    <label for="selectDestinoTransferencia">Selecione o Local de Destino *</label>
+                    <select id="selectDestinoTransferencia" required>
+                        <!-- Opções de outros estoques -->
+                    </select>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-close="modalTransferirProdutos">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Confirmar Transferência</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Mensagens de Alerta (Toast) -->
+    <div id="toast" class="toast">
+        <span id="toastMensagem">Mensagem de teste</span>
+    </div>
+
+    <!-- Script de Inicialização dos Ícones e Código Principal -->
+    <script src="script.js"></script>
+</body>
+</html>
